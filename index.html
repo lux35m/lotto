@@ -123,5 +123,59 @@
   setInterval(loadLatestResult, 60000);
 })();
 </script>
+<style>
+:root{--bg:#eef1eb;--panel:#fff;--line:#dce2d8;--text:#17251c;--muted:#526358;--gold:#edfd8b;--mint:#236948}body{background:var(--bg);font-family:system-ui,'Malgun Gothic',sans-serif}.wrap{max-width:1080px}.nav{border-color:var(--line)}.logo{font-size:22px}.logo i{color:var(--mint);font-style:normal}.quick-nav{display:flex;gap:8px}.quick-nav a{color:var(--text);text-decoration:none;font-size:14px;background:white;border:1px solid var(--line);border-radius:99px;padding:8px 12px}.hero{display:block;margin:24px 0 0;padding:clamp(24px,5vw,52px);border-radius:28px;background:radial-gradient(ellipse at 88% 10%,#365f44,transparent 55%),#152b20;color:white}.hero h1{font-size:clamp(36px,7vw,72px);line-height:1.08;letter-spacing:-.05em;margin:10px 0 14px}.hero h1 span{display:inline-block;margin-left:.18em}.hero .eyebrow{color:var(--gold)}.hero .lead{color:#dbe8de;font-size:16px}.hero br,.hero-art,.hero .truth,.strategy-tag,.section-head .eyebrow,.badge{display:none}main{display:flex;flex-direction:column}#result{order:1}#pick{order:2}main section:not([id]){order:3}section{padding:24px 0}.section-head{margin-bottom:14px}.section-head h2{font-size:clamp(24px,4vw,34px)}.lab,.resultbox,.card,.formula,.hotline{background:var(--panel);border:1px solid var(--line);box-shadow:none}.strategy,.strategy.hybrid,.set,.compare-row{background:#f3f6f0;border-color:var(--line)}.metric,.countdown,.pool,.btn.ghost{background:#ebf3e9;color:#214f35}.formula code,.card .num,.match b{color:#254b35}.strategy[hidden]{display:none}.strategy-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.strategy-tabs button{padding:9px 13px;border-radius:99px;background:white;border:1px solid var(--line);color:var(--text);cursor:pointer}.strategy-tabs button[aria-pressed=true]{background:#214f35;color:white}.balls{flex-wrap:wrap}.mini{background:#dde7db;color:#243b2b}.mini.hit{background:var(--gold);color:#233117;outline:2px solid #476637;box-shadow:none}.resultsummary,.result-metrics div{background:#eef5ed}.result-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.result-metrics div{padding:12px;border-radius:14px}.result-metrics strong,.result-metrics span{display:block}.result-metrics span{font-size:13px;color:var(--muted)}summary{cursor:pointer;color:var(--mint);padding:8px 0}:focus-visible{outline:2px solid #32744b;outline-offset:3px}@media(max-width:620px){.nav{align-items:center;flex-wrap:wrap}.navright{display:none}.strategy{padding:14px}.compare-row{gap:8px;padding:10px}.mini{width:29px;height:29px}}
+</style>
+<script>
+(() => {
+  const nav = document.createElement('div');
+  nav.className = 'quick-nav';
+  nav.innerHTML = '<a href="#result">당첨 결과</a><a href="#pick">주간 조합</a>';
+  document.querySelector('.logo').after(nav);
+  const grid = document.querySelector('#strategyGrid');
+  const archive = document.querySelector('#analysis1253Status')?.closest('article');
+  const tabs = document.createElement('div');
+  tabs.className = 'strategy-tabs';
+  tabs.setAttribute('role','group');
+  tabs.setAttribute('aria-label','조합 방식');
+  grid.before(tabs);
+  let selected = 0;
+  function show() {
+    const panels = [...grid.children];
+    if (archive) panels.push(archive);
+    panels.forEach((panel,i) => { panel.hidden = i !== selected; });
+    [...tabs.children].forEach((button,i) => button.setAttribute('aria-pressed', String(i === selected)));
+  }
+  const names = ['넓은 분산형','12수 축소 휠형','하이브리드형'];
+  if (archive) names.push('1253회 수학적 분산');
+  names.forEach((name,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.onclick = () => { selected = i; show(); };
+    tabs.append(button);
+  });
+  show();
+  new MutationObserver(show).observe(grid,{childList:true});
+  const results = document.querySelector('#compare');
+  const detail = document.createElement('details');
+  detail.innerHTML = '<summary>게임별 일치 번호와 등수 보기</summary>';
+  results.before(detail);
+  detail.append(results);
+  const winning = document.querySelector('#winning');
+  const metrics = document.createElement('div');
+  metrics.className = 'result-metrics';
+  document.querySelector('.resulttop').after(metrics);
+  function update() {
+    const balls = [...winning.querySelectorAll('.ball')].map(ball => Number(ball.textContent));
+    if (balls.length !== 7) return;
+    const main = balls.slice(0,6);
+    const odd = main.filter(n => n % 2).length;
+    metrics.innerHTML = [['본번호 합계', main.reduce((a,b) => a+b,0)],['홀수 : 짝수',odd+' : '+(6-odd)],['보너스 번호',balls[6]]].map(([label,value]) => '<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+  }
+  update();
+  new MutationObserver(update).observe(winning,{childList:true});
+})();
+</script>
 </body>
 </html>
