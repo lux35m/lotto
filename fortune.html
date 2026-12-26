@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>운세 로또랩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30305c,#121329 62%);color:#fff8e9;font:16px/1.6 system-ui,sans-serif}main{max-width:820px;margin:auto;padding:46px 22px 70px}header{border-bottom:1px solid #ffffff30;padding-bottom:18px;color:#f5ca83;font-weight:700}h1{font-size:clamp(2.7rem,9vw,5rem);line-height:1.05;letter-spacing:-.07em;margin:48px 0 16px}h2{font-size:1.35rem}p{color:#dbd4e5}section{background:#20223d;border:1px solid #ffffff25;border-radius:22px;padding:24px;margin-top:24px}form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{display:grid;gap:5px}input,select,button{font:inherit;border:1px solid #aba2bd;border-radius:9px;padding:8px;color:#fff;background:#16182f;color-scheme:dark}button{background:#f5ca83;color:#21182c;font-weight:750;cursor:pointer}.row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.ball{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;background:#f5ca83;color:#201931;font-weight:750}a{color:#ffd994}small{color:#dbd4e5}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;padding:0;list-style:none}.flow li,.game{background:#171932;border:1px solid #ffffff25;border-radius:14px;padding:14px}.flow b,.game strong{color:#f5ca83}.game{margin:12px 0}.game p{margin:6px 0 0}.ball.theme{background:#a9f1ce;outline:2px solid #a9f1ce;outline-offset:2px}.row{gap:9px}.coverage{width:100%;height:12px;accent-color:#a9f1ce}
+</style>
+<main>
+<header id="home" tabindex="-1">운세 로또랩</header>
+<h1>오늘의 운세,<br>이번 주의 숫자.</h1>
+<p>생년월일과 내가 고른 오행으로 짧은 운세를 읽고, 이번 주 번호 조합을 만들어 보세요.</p>
+<section>
+<h2>무료로 운세와 번호 보기</h2>
+<form id="fortune">
+<label>생년월일 <input type="date" id="birthday" required min="1900-01-01" autocomplete="off"></label>
+<label>태어난 시각 (선택) <input type="time" id="birthTime" autocomplete="off"></label>
+<label>테마 오행 <select id="element"><option>목</option><option>화</option><option>토</option><option>금</option><option>수</option></select></label>
+<button>운세와 5조합 보기</button>
+</form>
+<p><small>생년월일과 태어난 시각은 브라우저 안에서 계산하고 결과가 나오면 입력칸을 비웁니다. 서버 전송이나 사이트 저장은 없습니다.</small></p>
+<div id="result" aria-live="polite"></div>
+<div id="resultActions" hidden>
+<button type="button" id="retry">다시 조회하기</button>
+<a href="#home" id="goHome">홈으로</a>
+</div>
+</section>
+<section>
+<h2>번호가 만들어지는 과정</h2>
+<ol class="flow">
+<li><b>1. 주간 기준 정하기</b><br>생년월일, 선택한 출생 시각과 오행을 토요일 오전 11시 기준 주차와 합칩니다.</li>
+<li><b>2. 오행 숫자 고르기</b><br>1~45를 섞은 뒤 선택한 오행의 끝자리 숫자를 각 조합에 하나씩 먼저 넣습니다.</li>
+<li><b>3. 다섯 조합 완성</b><br>남은 숫자를 앞에서부터 채워 조합마다 6개, 전체 30개를 중복 없이 배치합니다.</li>
+</ol>
+<p>로또랩의 테마 규칙 · 목 1·2, 화 3·4, 토 5·6, 금 7·8, 수 9·0으로 끝나는 숫자</p>
+<p>같은 입력과 같은 주차에는 같은 번호가 나옵니다. 운세는 정해진 오행별 문구 중에서 고르며, 출생 정보는 번호를 섞는 데 사용됩니다. 조합의 검증 항목은 번호 범위, 중복, 오행 숫자 포함 여부입니다.</p>
+</section>
+<section>
+<h2>상세 운세 리포트</h2>
+<p>월간 흐름, 일과 관계, 생활 계획에 관한 질문을 한 장에 담는 리포트를 구상 중입니다.</p>
+<details><summary>리포트 샘플 보기</summary><p>이번 달 질문 · 일주일 중 시간을 가장 많이 쓰는 일은 무엇인가요? 부담을 덜 수 있는 일 하나를 골라 작은 계획을 세워 보세요.</p></details>
+</section>
+<p><small>모든 6/45 조합의 1등 확률은 8,145,060분의 1입니다. <a href="./#pick">기존 로또랩에서 주간 분석 보기</a></small></p>
+</main>
+<script>
+const form = document.querySelector('#fortune');
+const birthday = document.querySelector('#birthday');
+const birthTime = document.querySelector('#birthTime');
+const element = document.querySelector('#element');
+const output = document.querySelector('#result');
+const resultActions = document.querySelector('#resultActions');
+function clearResult() {
+  output.replaceChildren();
+  form.reset();
+  resultActions.hidden = true;
+}
+document.querySelector('#retry').addEventListener('click', () => {
+  clearResult();
+  birthday.focus();
+});
+document.querySelector('#goHome').addEventListener('click', () => {
+  clearResult();
+  document.querySelector('#home').focus();
+});
+function koreaDate(now) {
+  return new Date(now.getTime() + 9 * 3600000);
+}
+function weekStart(now) {
+  const local = koreaDate(now);
+  const daysSinceSaturday = (local.getUTCDay() + 1) % 7;
+  const start = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - daysSinceSaturday, 2);
+  return now.getTime() < start ? start - 604800000 : start;
+}
+function randomFor(key) {
+  let state = 2166136261;
+  for (const character of key) state = Math.imul(state ^ character.charCodeAt(0), 16777619);
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+const fortunes = {
+  목: ['시작할 일을 작게 나눠 보세요.', '익숙한 일에 새 방법을 하나 시도해 보세요.'],
+  화: ['하고 싶은 말을 짧고 분명하게 전해 보세요.', '몰입한 뒤에는 잠깐 쉬어 가세요.'],
+  토: ['미뤄둔 일 하나를 정리해 보세요.', '일정에 여유 시간을 한 칸 남겨 보세요.'],
+  금: ['선택지를 두 가지로 줄여 보세요.', '오늘 끝낼 수 있는 범위를 먼저 정해 보세요.'],
+  수: ['결정하기 전에 다른 관점을 하나 들어보세요.', '떠오르는 생각을 짧게 기록해 보세요.']
+};
+function themeDigits(selectedElement) {
+  const firstDigit = 1 + 2 * Object.keys(fortunes).indexOf(selectedElement);
+  return [firstDigit, (firstDigit + 1) % 10];
+}
+function combinations(random, selectedElement) {
+  const digits = themeDigits(selectedElement);
+  const theme = number => digits.includes(number % 10);
+  const available = Array.from({length:45}, (_, index) => index + 1);
+  for (let index = available.length - 1; index > 0; index--) {
+    const swap = Math.floor(random() * (index + 1));
+    [available[index], available[swap]] = [available[swap], available[index]];
+  }
+  const sets = Array.from({length:5}, () => {
+    return [available.splice(available.findIndex(theme), 1)[0]];
+  });
+  return sets.map(set => [...set, ...available.splice(0,5)].sort((a,b) => a-b));
+}
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const now = new Date();
+  const day = koreaDate(now).toISOString().slice(0,10);
+  birthday.max = day;
+  if (!form.reportValidity()) return;
+  const selectedElement = element.value;
+  const birthKey = birthday.value + '|' + birthTime.value + '|';
+  const todayRandom = randomFor(birthKey + day + selectedElement);
+  const week = weekStart(now);
+  const sets = combinations(randomFor(birthKey + week + selectedElement), selectedElement);
+  const title = document.createElement('h2');
+  title.textContent = '오늘의 ' + selectedElement + ' 테마 운세';
+  const reading = document.createElement('p');
+  reading.textContent = fortunes[selectedElement][Math.floor(todayRandom() * 2)];
+  const caption = document.createElement('p');
+  caption.textContent = koreaDate(new Date(week)).toISOString().slice(0,10) + ' 주간 조합 · 30개 숫자 중복 없이 배치';
+  const symbols = {목:'성장과 시작',화:'표현과 활력',토:'안정과 정리',금:'선택과 결단',수:'성찰과 유연함'};
+  const digits = themeDigits(selectedElement);
+  const coverage = document.createElement('meter');
+  coverage.className = 'coverage';
+  coverage.max = 45;
+  coverage.value = new Set(sets.flat()).size;
+  coverage.setAttribute('aria-label', '45개 숫자 중 사용한 숫자 수');
+  const legend = document.createElement('p');
+  legend.textContent = '민트색 공은 ' + selectedElement + ' 테마 숫자입니다. ' + selectedElement + '의 상징은 ‘' + symbols[selectedElement] + '’입니다.';
+  const rows = sets.map((set, index) => {
+    const game = document.createElement('article');
+    game.className = 'game';
+    const label = document.createElement('strong');
+    label.textContent = '조합 ' + (index + 1);
+    const row = document.createElement('div');
+    row.className = 'row';
+    const themed = set.filter(number => digits.includes(number % 10));
+    for (const number of set) {
+      const ball = document.createElement('span');
+      ball.className = themed.includes(number) ? 'ball theme' : 'ball';
+      ball.textContent = number;
+      row.append(ball);
+    }
+    const meaning = document.createElement('p');
+    const odd = set.filter(number => number % 2).length;
+    meaning.textContent = themed.join(', ') + '번은 ‘' + symbols[selectedElement] + '’ 테마입니다. 홀수 ' + odd + '개 · 짝수 ' + (6 - odd) + '개';
+    game.append(label, row, meaning);
+    return game;
+  });
+  const checks = document.createElement('p');
+  const numbers = sets.flat();
+  const valid = sets.length === 5 && sets.every(set =>
+    set.length === 6 && set.some(number => digits.includes(number % 10))
+  ) && numbers.every(number => Number.isInteger(number) && number >= 1 && number <= 45)
+    && new Set(numbers).size === 30;
+  checks.textContent = valid
+    ? '조합 검증 통과 · 1~45 범위 · 30개 중복 없음 · 5조합 모두 테마 숫자 포함'
+    : '조합 검증에 실패했습니다. 다시 조회해 주세요.';
+  if (valid) output.replaceChildren(title, reading, caption, coverage, legend, checks, ...rows);
+  else output.replaceChildren(checks);
+  resultActions.hidden = false;
+  birthday.value = '';
+  birthTime.value = '';
+});
+</script>
